@@ -67,6 +67,21 @@ class AnchorsGeneratorTest {
     }
 
     @Test
+    fun testDevToTitles() {
+        // real anchors from dev.to, except the first (from issue #57)
+        mapOf(
+            "Islands Architecture: Theory and Practice \uD83C\uDFDD\uFE0F\uD83D\uDEDF" to "islands-architecture-theory-and-practice",
+            "\uD83D\uDEE0\uFE0F Who's building now" to "whos-building-now",
+            "\uD83D\uDDFA\uFE0F Today’s menu" to "todays-menu",
+            "\uD83D\uDCF8 Meet ASNIPP (v1) — my little screen buddy" to "meet-asnipp-v1-my-little-screen-buddy",
+            "\uD83E\uDE75 A note to the folks who learned the old school way" to
+                    "\uD83E\uDE75-a-note-to-the-folks-who-learned-the-old-school-way",
+        ).forEach { (input, expected) ->
+            assertEquals(expected, DEVTO.toAnchor(input))
+        }
+    }
+
+    @Test
     fun testAlgorithms() {
         listOf(
             listOf(
