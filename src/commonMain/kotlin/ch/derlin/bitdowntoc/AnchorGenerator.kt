@@ -25,14 +25,14 @@ interface AnchorGenerator {
 
 object DefaultAnchorGenerator : AnchorGenerator {
 
-    private val nonLatinCharactersRegex = // \\p{IsLatin} doesn't work in JVM. - ʻ = U+2BB  ˮ = U+02EE  ꞌ = U+A78C.
-        Regex("[^A-Za-z\\u00C0-\\u00D6\\u00D8-\\u00f6\\u00f8-\\u00ff\\u02BB\\u02EE\\uA78C\\d\\s_-]")
+    // same as \p{Word} in Ruby, used by GitHub. Marks include U+FE0F, which GitHub keeps after stripping an emoji such as ⚖️.
+    private val nonWordCharactersRegex = Regex("[^\\p{L}\\p{M}\\p{Nd}\\p{Pc}\\s-]")
 
     override fun toAnchor(title: String): String =
         title
             .lowercase()
             // text in `` is sanitized (no special chars), but the text is kept
-            .transformInlineCode { it.stripNonLatinCharacters() }
+            .transformInlineCode { it.stripNonWordCharacters() }
             // Remove italic and bold using '_' instead of '*'
             .removeUnderscoreBoldAndItalics()
             // other HTML tags <*> are removed
@@ -41,14 +41,14 @@ object DefaultAnchorGenerator : AnchorGenerator {
             .stripMarkdownLinks()
             // the trim happens before removing characters, so text ending with e.g. " !" will have a trailing "-"
             .trim()
-            // everything but letters, digits, dashes and some quotes are removed
-            .stripNonLatinCharacters()
+            // everything but letters (any language), marks, digits, underscores and dashes is removed
+            .stripNonWordCharacters()
             // finally, spaces are converted to dashes
             // (+ consecutive spaces are merged into one on GitLab, but this is done by the calling function)
             .spacesToDash()
 
-    fun String.stripNonLatinCharacters() =
-        replace(nonLatinCharactersRegex, "")
+    fun String.stripNonWordCharacters() =
+        replace(nonWordCharactersRegex, "")
 }
 
 
@@ -157,13 +157,15 @@ private val concatRegex = Regex("--+")
 internal fun String.concatSpaces() =
     replace(concatRegex, "-")
 
+// \b only knows ASCII letters in JS and recent JVMs, so "раз_два_три" would lose its underscores
+private const val wordChars = "\\p{L}\\p{M}\\p{Nd}_"
 private val underscoreBoldAndItalicsRegexes = listOf("__", "_").map {
-    Regex("\\b$it([^_\\s]|[^_\\s].*?[^_\\s])$it\\b")
+    Regex("(^|[^$wordChars])$it([^_\\s]|[^_\\s].*?[^_\\s])$it(?![$wordChars])")
 }
 
 internal fun String.removeUnderscoreBoldAndItalics() =
     underscoreBoldAndItalicsRegexes.fold(this) { s, regex ->
-        s.replace(regex, "$1")
+        s.replace(regex, "$1$2")
     }
 
 internal fun String.escapeHtmlEntities() = this
