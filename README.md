@@ -31,7 +31,7 @@ It supports **Gitlab** and **GitHub** styles, and can generate anchors to comply
 Thanks to small comments (in HTML or liquid tags), it can also detect previously generated TOC,
 so you can run it every time you change your README without worries. In other words, it is **idempotent** 🤩.
 
-It supports English, French, and most **Latin languages**, but not Cyrillic or Chinese!
+It supports titles in **any language**, except with the `hashnode` profile, which only handles Latin letters.
 
 ----
 

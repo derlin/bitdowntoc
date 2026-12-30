@@ -17,6 +17,8 @@ class AnchorsGeneratorTest {
             "_x_ __y__ z" to "x y z",
             "__hello_" to "__hello_",
             "__ test _ x __\t__" to "__ test _ x __\t__",
+            "_a_ _b_ __c__" to "a b c",
+            "раз_два_три _четыре_" to "раз_два_три четыре",
         ).forEach { (input, expected) ->
             assertEquals(expected, input.removeUnderscoreBoldAndItalics())
         }
@@ -44,6 +46,23 @@ class AnchorsGeneratorTest {
             "[h E l l O ](https://whatever.com/eoa#xxx?query=param)" to "h E l l O ",
         ).forEach { (input, expected) ->
             assertEquals(expected, input.stripMarkdownLinks())
+        }
+    }
+
+    @Test
+    fun testNonAsciiTitles() {
+        mapOf(
+            "Раз Два" to "раз-два",
+            "中文 标题" to "中文-标题",
+            "हिन्दी" to "हिन्दी",
+            "Größe Œuvre Łódź" to "größe-œuvre-łódź",
+            "`Раз!` два" to "раз-два",
+            "\u2696\uFE0F License" to "\uFE0F-license", // the variation selector is kept
+            "1\uFE0F\u20E3 One" to "1\uFE0F\u20E3-one",
+            "\uD83D\uDC4B Contact" to "-contact",
+        ).forEach { (input, expected) ->
+            assertEquals(expected, DEFAULT.toAnchor(input))
+            assertEquals(expected, DEFAULT.toAnchor(input, concatSpaces = false))
         }
     }
 
