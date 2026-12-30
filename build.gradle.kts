@@ -1,6 +1,12 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.targets.js.dsl.ExperimentalDistributionDsl
+import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
+import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnResolution
+import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootEnvSpec
+
 plugins {
-    kotlin("multiplatform") version "2.0.21"
-    id("com.gorylenko.gradle-git-properties") version "2.4.1"
+    kotlin("multiplatform") version "2.5.0"
+    id("com.gorylenko.gradle-git-properties") version "4.0.2"
     id("org.gradlewebtools.minify") version "2.1.1"
     `maven-publish`
 }
@@ -19,29 +25,29 @@ java {
 
 kotlin {
     jvm {
-        compilations.all {
-            kotlinOptions.jvmTarget = "1.8"
+        compilerOptions {
+            jvmTarget = JvmTarget.JVM_1_8
         }
         testRuns["test"].executionTask.configure {
             useJUnitPlatform()
         }
-        withJava()
 
         // https://stackoverflow.com/a/61433514
-        val jvmJar by tasks.getting(org.gradle.jvm.tasks.Jar::class) {
+        tasks.named<org.gradle.jvm.tasks.Jar>("jvmJar") {
             duplicatesStrategy = DuplicatesStrategy.WARN
-            doFirst {
-                manifest {
-                    attributes["Main-Class"] = "ch.derlin.bitdowntoc.MainKt"
-                }
-                from(configurations.getByName("runtimeClasspath").map { if (it.isDirectory) it else zipTree(it) })
+            manifest {
+                attributes["Main-Class"] = "ch.derlin.bitdowntoc.MainKt"
             }
+            from(configurations.named("jvmRuntimeClasspath").map { cp ->
+                cp.map { if (it.isDirectory) it else zipTree(it) }
+            })
         }
     }
-    js(IR) {
-        moduleName = "bitdowntoc" // name of the generated .js file
+    js {
+        outputModuleName = "bitdowntoc" // name of the generated .js file
         browser {
             binaries.executable()
+            @OptIn(ExperimentalDistributionDsl::class)
             distribution {
                 outputDirectory = file("$projectDir/build/web")
             }
@@ -49,37 +55,44 @@ kotlin {
     }
 
     sourceSets {
-        val commonMain by getting
-        val commonTest by getting {
-            dependencies {
-                implementation(kotlin("test-common"))
-                implementation(kotlin("test-annotations-common"))
-            }
+        commonTest.dependencies {
+            implementation(kotlin("test-common"))
+            implementation(kotlin("test-annotations-common"))
         }
-        val jvmMain by getting {
+        jvmMain {
             dependencies {
-                implementation("com.github.ajalt.clikt:clikt:5.0.1")
+                implementation("com.github.ajalt.clikt:clikt:5.2.1")
             }
-            resources.setSrcDirs(resources.srcDirs.plus(project.layout.buildDirectory.dir("version")))
+            resources.srcDir(project.layout.buildDirectory.dir("version"))
         }
-        val jvmTest by getting {
-            dependencies {
-                implementation(kotlin("test-junit5"))
-                implementation("org.junit.jupiter:junit-jupiter-api:5.11.3")
-                runtimeOnly("org.junit.jupiter:junit-jupiter-engine:5.11.3")
-                implementation("com.willowtreeapps.assertk:assertk-jvm:0.28.1")
-            }
+        jvmTest.dependencies {
+            implementation(kotlin("test-junit5"))
+            implementation("org.junit.jupiter:junit-jupiter-api:5.14.5")
+            runtimeOnly("org.junit.jupiter:junit-jupiter-engine:5.14.5")
+            runtimeOnly("org.junit.platform:junit-platform-launcher:1.14.5")
+            implementation("com.willowtreeapps.assertk:assertk-jvm:0.28.1")
         }
-        val jsMain by getting {
+        jsMain {
             // build/css populated via minification, see minification task
-            resources.setSrcDirs(resources.srcDirs.plus("$projectDir/build/css"))
+            resources.srcDir("$projectDir/build/css")
         }
-        val jsTest by getting {
-            dependencies {
-                implementation(kotlin("test-js"))
-            }
+        jsTest.dependencies {
+            implementation(kotlin("test-js"))
         }
     }
+}
+
+// The JS test tools pin vulnerable versions of these packages. None of them ends up in the web bundle.
+plugins.withType<YarnPlugin> {
+    the<YarnRootEnvSpec>().resolutions.addAll(
+        mapOf(
+            "**/mocha/diff" to "8.0.3",
+            "**/mocha/glob" to "14.0.6",
+            "**/mocha/minimatch" to "11.0.10",
+            "**/mocha/serialize-javascript" to "7.1.3",
+            "**/karma-webpack/minimatch" to "11.0.10",
+        ).map { (path, version) -> YarnResolution(path).apply { include(version) } }
+    )
 }
 
 // Minify the CSS
