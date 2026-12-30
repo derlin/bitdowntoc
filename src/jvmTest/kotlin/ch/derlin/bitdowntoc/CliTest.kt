@@ -44,6 +44,20 @@ class CliTest {
     }
 
     @Test
+    fun `explicit options override the profile`() {
+        fun run(args: String) = Cli(readFromStdin = { "# a  b" }).test("- --oneshot $args").stdout.trim()
+
+        assertThat(run("-p github")).isEqualTo("- [a  b](#a--b)\n\n# a  b")
+        assertThat(run("-p github --concat-spaces")).isEqualTo("- [a  b](#a-b)\n\n# a  b")
+        assertThat(run("--anchors -p github")).isEqualTo("- [a  b](#a--b)\n\n<a name=\"a--b\"></a>\n# a  b")
+        assertThat(run("-p generic --no-anchors")).isEqualTo("- [a  b](#a-b)\n\n# a  b")
+        assertThat(run("-p hashnode --anchors-prefix x-")).isEqualTo("- [a  b](#x-a-b)\n\n# a  b")
+        assertThat(run("-p hashnode --anchors-prefix ''")).isEqualTo("- [a  b](#a-b)\n\n# a  b")
+        assertThat(Cli(readFromStdin = { "# a" }).test("- -p devto --comment-style html").stdout)
+            .contains("<!-- TOC end -->")
+    }
+
+    @Test
     fun `read from stdin`() {
         val result = Cli(readFromStdin = { TEST_INPUT_FILE.load() }).test("-")
         assertThat(result.statusCode).isEqualTo(0)

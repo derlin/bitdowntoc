@@ -11,6 +11,7 @@ import com.github.ajalt.clikt.parameters.arguments.default
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.eagerOption
 import com.github.ajalt.clikt.parameters.options.flag
+import com.github.ajalt.clikt.parameters.options.nullableFlag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.enum
 import com.github.ajalt.clikt.parameters.types.int
@@ -45,11 +46,14 @@ class Cli(
 
     private val indentChars: String by BitOptions.indentChars.cliOption()
     private val indentSpaces: Int by BitOptions.indentSpaces.cliOptionInt()
-    private val concatSpaces: Boolean by BitOptions.concatSpaces.cliOptionBool()
-    private val anchorsPrefix: String by BitOptions.anchorsPrefix.cliOption()
-    private val generateAnchors: Boolean by BitOptions.generateAnchors.cliOptionBool()
-    private val anchorAlgorithm: AnchorAlgorithm by BitOptions.anchorAlgorithm.cliAlgoOption()
-    private val commentStyle: CommentStyle by BitOptions.commentStyle.cliCommentOption()
+
+    // these options can also be set by a profile: null means not given on the command line
+    private val concatSpaces: Boolean? by BitOptions.concatSpaces.cliOptionNullableBool()
+    private val anchorsPrefix: String? by BitOptions.anchorsPrefix.cliOptionNullable()
+    private val generateAnchors: Boolean? by BitOptions.generateAnchors.cliOptionNullableBool()
+    private val anchorAlgorithm: AnchorAlgorithm? by BitOptions.anchorAlgorithm.cliAlgoOption()
+    private val commentStyle: CommentStyle? by BitOptions.commentStyle.cliCommentOption()
+
     private val trimToIndent: Boolean by BitOptions.trimTocIndent.cliOptionBool()
     private val oneshot: Boolean by BitOptions.oneShot.cliOptionBool()
     private val maxLevel: Int by BitOptions.maxLevel.cliOptionInt()
@@ -99,17 +103,20 @@ class Cli(
         val params = BitGenerator.Params(
             indentChars = indentChars,
             indentSpaces = indentSpaces,
-            generateAnchors = generateAnchors,
-            anchorAlgorithm = anchorAlgorithm,
-            anchorsPrefix = anchorsPrefix,
-            commentStyle = commentStyle,
-            concatSpaces = concatSpaces,
             trimTocIndent = trimToIndent,
             oneShot = oneshot,
             maxLevel = maxLevel
         ).let {
-            // override with the profile options if any
             profile?.applyToParams(it) ?: it
+        }.let {
+            // explicit options take precedence over the profile
+            it.copy(
+                generateAnchors = generateAnchors ?: it.generateAnchors,
+                anchorAlgorithm = anchorAlgorithm ?: it.anchorAlgorithm,
+                anchorsPrefix = anchorsPrefix ?: it.anchorsPrefix,
+                commentStyle = commentStyle ?: it.commentStyle,
+                concatSpaces = concatSpaces ?: it.concatSpaces,
+            )
         }
 
         try {
@@ -123,8 +130,9 @@ class Cli(
         }
     }
 
-    private fun BitOption<String>.cliOption() = option("--$id", help = "$help (default: '$default')")
-        .default(default)
+    private fun BitOption<String>.cliOptionNullable() = option("--$id", help = "$help (default: '$default')")
+
+    private fun BitOption<String>.cliOption() = cliOptionNullable().default(default)
 
     private fun BitOption<Int>.cliOptionInt() = option("--$id", help = "$help (default: '$default')")
         .int()
@@ -133,13 +141,14 @@ class Cli(
     private fun BitOption<Boolean>.cliOptionBool() = option("--$id", help = "$help (default: $default)")
         .flag("--no-$id", default = default)
 
+    private fun BitOption<Boolean>.cliOptionNullableBool() = option("--$id", help = "$help (default: $default)")
+        .nullableFlag("--no-$id")
+
     private fun BitOption<CommentStyle>.cliCommentOption() = option("--$id", help = "$help (default: $default)")
         .enum<CommentStyle>(ignoreCase = true)
-        .default(CommentStyle.HTML)
 
     private fun BitOption<AnchorAlgorithm>.cliAlgoOption() = option("--$id", help = "$help (default: $default)")
         .enum<AnchorAlgorithm>(ignoreCase = true)
-        .default(AnchorAlgorithm.DEFAULT)
 
 }
 
