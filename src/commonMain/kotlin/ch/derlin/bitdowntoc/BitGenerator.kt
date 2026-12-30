@@ -7,6 +7,7 @@ object BitGenerator {
     private const val tocMarker = "[TOC]"
 
     private val headerRegex = Regex("(#+) +([^ ]+.*)")
+    private val codeSpanRegex = Regex("(`+)(?!`).*?[^`]\\1(?!`)")
     private val codeStartTrimmer = Regex("^\\s*(?:(\\d+\\.)|[*+-])?\\s*")
 
     data class Params(
@@ -70,6 +71,7 @@ object BitGenerator {
                 else -> line.parseHeader(toc, ignore = true)
             }
         }
+        val tocIndex = iter.previousIndex()
 
         while (iter.hasNext()) {
             val line = iter.next()
@@ -91,8 +93,10 @@ object BitGenerator {
             if (params.oneShot) it else commenter.wrapToc(it).asText()
         }
 
-        return if (tocOnly) tocString
-        else lines.asText().replaceFirst(tocMarker, tocString)
+        if (tocOnly) return tocString
+
+        lines[tocIndex] = lines[tocIndex].replaceFirst(tocMarker, tocString)
+        return lines.asText()
     }
 
 
@@ -120,6 +124,8 @@ object BitGenerator {
             // We expect at least 3 for code start (```), but 4 is also supported.
             // See https://github.com/derlin/bitdowntoc/issues/65
             .takeIf { it.startsWith("$char".repeat(3)) }
+            // a backtick after the opening ones means inline code, e.g. ```code```
+            ?.takeUnless { char == '`' && '`' in it.trimStart(char) }
             ?.let { trimmedLine -> trimmedLine.takeWhile { it == char } }
         if (codeStart != null) {
             while (this.hasNext() && !this.next().trim().startsWith(codeStart));
@@ -129,11 +135,13 @@ object BitGenerator {
     }
 
     private fun Iterator<String>.consumeHtmlCommentBlock(currentLine: String): Boolean {
-        val htmlCommentStartIndex = currentLine.indexOf("<!--")
-        val htmlCommentStopIndex = currentLine.indexOf("-->")
+        val codeSpans = codeSpanRegex.findAll(currentLine).map { it.range }.toList()
+        val htmlCommentStart = Regex("<!--").findAll(currentLine)
+            .map { it.range.first }
+            .firstOrNull { start -> codeSpans.none { start in it } }
 
         // we only look for block comments, comments within a single line do not matter
-        if (htmlCommentStartIndex >= 0 && htmlCommentStopIndex < htmlCommentStartIndex) {
+        if (htmlCommentStart != null && currentLine.indexOf("-->", startIndex = htmlCommentStart) < 0) {
             while (this.hasNext() && !this.next().contains("-->"));
             return true
         }
