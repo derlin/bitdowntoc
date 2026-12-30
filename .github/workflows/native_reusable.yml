@@ -36,10 +36,10 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Download Jar
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ inputs.jar_artifact_name }}
 
@@ -59,26 +59,27 @@ jobs:
           echo "JAR=$jar" >> $GITHUB_ENV
           echo "EXECUTABLE_PATH=${{ inputs.output_name }}_${{ matrix.label }}" >> $GITHUB_ENV
 
-      - name: Extract Gradle Resource Config
-        # Will be used later with the option -H:ResourceConfigurationFiles
-        run: jar xvf *.jar resources-config.json
-
       - name: Setup GraalVM
         uses: graalvm/setup-graalvm@v1
         with:
-          java-version: '17'
+          java-version: '25'
           distribution: 'graalvm'
-          components: native-image
           github-token: ${{ secrets.GITHUB_TOKEN }}
           native-image-job-reports: 'true'
 
       - name: Build Native Executable
         run: |
-          native-image --no-fallback -H:ResourceConfigurationFiles=resources-config.json -jar ${{ env.JAR }} ${{ inputs.output_name }}_${{ matrix.label }}
+          native-image --no-fallback -jar ${{ env.JAR }} ${{ inputs.output_name }}_${{ matrix.label }}
+
+      - name: Test Native Executable
+        shell: bash
+        run: |
+          "./$EXECUTABLE_PATH" --help
+          "./$EXECUTABLE_PATH" README.md > /dev/null
 
       - name: Upload Executable Artifact
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           # on Windows only, multiple artifacts will be present (*.exe, *.exp, *.lib, etc)
           # otherwise it is a simple executable without extension
@@ -87,7 +88,7 @@ jobs:
 
       - name: Add Executable to Release
         if: success() && inputs.tag_name != ''
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.tag_name }}
           files: ${{ env.EXECUTABLE_PATH }}
