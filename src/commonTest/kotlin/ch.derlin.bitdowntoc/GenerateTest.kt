@@ -545,6 +545,72 @@ class GenerateTest {
     }
 
 
+    @Test
+    fun testInlineTocMarkerIsNotReplaced() {
+        val input = """
+            Use `[TOC]` or [TOC] to place it
+
+            [TOC]
+
+            ## heading
+        """.trimIndent()
+        val expected = """
+            Use `[TOC]` or [TOC] to place it
+
+            <!-- TOC start (generated with $BITDOWNTOC_URL) -->
+
+            - [heading](#heading)
+
+            <!-- TOC end -->
+
+            ## heading
+        """.trimIndent()
+        val params = Params(generateAnchors = false)
+
+        assertEquals(expected, BitGenerator.generate(input, params))
+        assertEquals(expected, BitGenerator.generate(expected, params))
+    }
+
+    @Test
+    fun testInlineCodeDoesNotHideHeadings() {
+        listOf(
+            "Open with `<!--` in HTML",
+            "Open with ``<!--`` in HTML",
+            "`<!-- a -->` and <!-- b -->",
+            "```one line```",
+            "- ```one line``` in a list",
+        ).forEach { line ->
+            assertEquals(
+                "- [before](#before)\n- [after](#after)",
+                BitGenerator.generate(
+                    "# before\n$line\n# after",
+                    Params(generateAnchors = false, oneShot = true),
+                    tocOnly = true
+                ),
+                line
+            )
+        }
+    }
+
+    @Test
+    fun testCommentBlockAfterInlineCode() {
+        listOf(
+            "`<!--` <!--\n# hidden\n-->",
+            "`<!-- a -->` <!--\n# hidden\n-->",
+            "<!-- `code`\n# hidden\n-->",
+        ).forEach { block ->
+            assertEquals(
+                "- [after](#after)",
+                BitGenerator.generate(
+                    "$block\n# after",
+                    Params(generateAnchors = false, oneShot = true),
+                    tocOnly = true
+                ),
+                block
+            )
+        }
+    }
+
     private fun assertDoesNotChangeToc(body: String) {
         val input = "## heading 1\n${body}\n## heading 2"
 
