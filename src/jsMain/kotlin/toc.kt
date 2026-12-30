@@ -145,6 +145,7 @@ fun loadOptions() {
 }
 
 fun getParams() = BitGenerator.Params(
+    obsidian = getSelectProfile().value == BitProfiles.OBSIDIAN.name,
     indentChars = BitOptions.indentChars.getValue(),
     indentSpaces = BitOptions.indentSpaces.getValue(),
     generateAnchors = BitOptions.generateAnchors.getValue(),

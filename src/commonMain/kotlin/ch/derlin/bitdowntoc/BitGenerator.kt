@@ -21,11 +21,12 @@ object BitGenerator {
         val trimTocIndent: Boolean = BitOptions.trimTocIndent.default,
         val concatSpaces: Boolean = BitOptions.concatSpaces.default,
         val oneShot: Boolean = BitOptions.oneShot.default,
+        val obsidian: Boolean = false,
     )
 
     fun getWarnings(params: Params = Params(), tocOnly: Boolean = false): List<String>? {
         val warnings = mutableListOf<String>()
-        if (params.generateAnchors && tocOnly) {
+        if (params.generateAnchors && !params.obsidian && tocOnly) {
             warnings.add(
                 "This TOC requires anchors to exist in the markdown content, " +
                         "but \"TOC only\" is enabled. This may not work as expected."
@@ -43,13 +44,14 @@ object BitGenerator {
             concatSpaces = params.concatSpaces,
             levelBoundaries = levels,
             anchorsPrefix = params.anchorsPrefix,
-            anchorsGenerator = params.anchorAlgorithm
+            anchorsGenerator = params.anchorAlgorithm,
+            obsidian = params.obsidian
         )
         val commenter: Commenter = if (params.oneShot) NoComment() else params.commentStyle
 
         val lines = text.lines().let {
             // add toc placeholder if not exist
-            if (it.hasToc(commenter)) it else listOf(tocMarker, "") + it
+            if (it.hasToc(commenter, params.obsidian)) it else listOf(tocMarker, "") + it
         }.toMutableList()
 
         val iter = lines.listIterator()
@@ -68,6 +70,7 @@ object BitGenerator {
                     break@loop
                 }
 
+                params.obsidian && iter.consumeBlock(line) -> continue
                 else -> line.parseHeader(toc, ignore = true)
             }
         }
@@ -76,9 +79,8 @@ object BitGenerator {
         while (iter.hasNext()) {
             val line = iter.next()
 
-            if (iter.consumeCode('`', line) || iter.consumeCode('~', line))
-            else if (iter.consumeHtmlCommentBlock(line))
-            else if (commenter.isAnchor(line)) iter.remove()
+            if (iter.consumeBlock(line)) continue
+            if (commenter.isAnchor(line)) iter.remove()
             else {
                 line.parseHeader(toc)?.let {
                     if (params.generateAnchors) {
@@ -104,11 +106,21 @@ object BitGenerator {
         headerRegex.matchEntire(this)?.let {
             val indent = it.groupValues[1].length
             val title = it.groupValues[2]
-            toc.addTocEntry(if (ignore) -1 else indent, title)
+            toc.addTocEntry(indent, title, ignore)
         }
 
-    private fun Iterable<String>.hasToc(commenter: Commenter): Boolean =
-        this.map { it.trim() }.any { it == tocMarker || commenter.isTocStart(it) }
+    private fun Iterable<String>.hasToc(commenter: Commenter, obsidian: Boolean): Boolean {
+        val iter = iterator()
+        while (iter.hasNext()) {
+            val line = iter.next().trim()
+            if (line == tocMarker || commenter.isTocStart(line)) return true
+            if (obsidian) iter.consumeBlock(line)
+        }
+        return false
+    }
+
+    private fun Iterator<String>.consumeBlock(line: String): Boolean =
+        consumeCode('`', line) || consumeCode('~', line) || consumeHtmlCommentBlock(line)
 
     private fun MutableListIterator<String>.consumeToc(commenter: Commenter) {
         this.remove() // remove toc start

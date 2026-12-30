@@ -11,7 +11,8 @@ enum class BitProfiles(val displayName: String) {
     GITLAB17("Gitlab 17+"),
     GITLAB("Gitlab"),
     HASHNODE("hashnode"),
-    DEVTO("dev.to");
+    DEVTO("dev.to"),
+    OBSIDIAN("Obsidian");
 
     companion object {
         fun BitGenerator.Params.defaults() =
@@ -20,11 +21,13 @@ enum class BitProfiles(val displayName: String) {
                 concatSpaces = true,
                 anchorAlgorithm = AnchorAlgorithm.DEFAULT,
                 commentStyle = HTML,
-                anchorsPrefix = ""
+                anchorsPrefix = "",
+                obsidian = false
             )
     }
 
     fun applyToParams(params: BitGenerator.Params): BitGenerator.Params = when (this) {
+        OBSIDIAN -> params.defaults().copy(obsidian = true)
         GENERIC -> params.defaults().copy(generateAnchors = true)
         GITLAB -> params.defaults()
         GITLAB17, GITHUB -> params.defaults().copy(concatSpaces = false)
@@ -51,7 +54,7 @@ enum class BitProfiles(val displayName: String) {
 
         return when (this) {
             GENERIC -> optionsList(anchors = true)
-            GITLAB -> optionsList()
+            GITLAB, OBSIDIAN -> optionsList()
             GITLAB17, GITHUB -> optionsList(concatSpaces = false)
             DEVTO -> optionsList(anchorAlgorithm = AnchorAlgorithm.DEVTO, commentStyle = LIQUID)
             HASHNODE -> optionsList(

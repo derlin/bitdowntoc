@@ -8,6 +8,78 @@ import kotlin.test.assertFailsWith
 
 class GenerateTest {
 
+    private val obsidian = BitProfiles.OBSIDIAN.applyToParams(Params())
+
+    private fun obsidianToc(input: String, maxLevel: Int = -1) =
+        BitGenerator.generate(input, obsidian.copy(oneShot = true, maxLevel = maxLevel), tocOnly = true)
+
+    @Test
+    fun obsidianUsesParentsForBothOccurrences() {
+        val input = """
+            [TOC]
+
+            ## Windows
+            ### Installation
+            ## Linux
+            ### Installation
+        """.trimIndent()
+        assertEquals(
+            """
+            - [[#Windows]]
+               * [[#Windows#Installation|Installation]]
+            - [[#Linux]]
+               * [[#Linux#Installation|Installation]]
+            """.trimIndent(),
+            obsidianToc(input)
+        )
+        val output = BitGenerator.generate(input, obsidian)
+        assertEquals(output, BitGenerator.generate(output, obsidian))
+    }
+
+    @Test
+    fun obsidianKeepsContextOutsideTheToc() {
+        val input = """
+            # Windows
+            ## Installation
+            # Linux
+            ```
+            ## Example
+            ```
+            <!--
+            ## Example
+            -->
+            [TOC]
+            ## Installation
+            ## Example
+            ### Details
+            ## Other
+            #### Details
+        """.trimIndent()
+        assertEquals(
+            """
+            - [[#Linux#Installation|Installation]]
+            - [[#Example]]
+               * [[#Example#Details|Details]]
+            - [[#Other]]
+            """.trimIndent(),
+            obsidianToc(input, maxLevel = 3)
+        )
+    }
+
+    @Test
+    fun obsidianIgnoresTocMarkersInExamples() {
+        val input = "~~~\n[TOC]\n~~~\n<!--\n[TOC]\n-->\n## Use the [TOC]"
+        val output = BitGenerator.generate(input, obsidian.copy(oneShot = true))
+        assertEquals("- [[#Use the [TOC]|Use the [TOC] ]]\n\n$input", output)
+    }
+
+    @Test
+    fun obsidianRejectsIndistinguishableOrEmptyTargets() {
+        assertFailsWith<BitException> { obsidianToc("# Setup\n## Installation\n## *Installation*") }
+        assertFailsWith<BitException> { obsidianToc("# C# et .NET\n# C et .NET") }
+        assertFailsWith<BitException> { obsidianToc("## !!!") }
+    }
+
     @Test
     fun testImplicitToc() {
         val input = "# heading"
