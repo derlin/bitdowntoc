@@ -10,12 +10,9 @@ jobs:
       release_created: ${{ steps.rp.outputs.release_created }}
       tag_name: ${{ steps.rp.outputs.tag_name }}
     steps:
-      - uses: google-github-actions/release-please-action@v3
+      # options are in release-please-config.json
+      - uses: googleapis/release-please-action@v5
         id: rp
-        with:
-          release-type: java
-          changelog-types: '[{"type":"feat","section":"🚀 Features","hidden":false},{"type":"fix","section":"🐛 Bug Fixes","hidden":false},{"type":"docs","section":"💬 Documentation","hidden":false},{"type":"ci","section":"🦀 Build and CI","hidden":false}, {"type":"style","section":"🌈 Styling","hidden":false}]'
-          extra-files: build.gradle.kts
 
   upload-jar:
     runs-on: ubuntu-latest
@@ -23,7 +20,7 @@ jobs:
     if: ${{ needs.release-please.outputs.release_created }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/gradlew
         id: gradlew
@@ -31,7 +28,7 @@ jobs:
           run_checks: false
 
       - name: Add JAR to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.release-please.outputs.tag_name }}
           files: ${{ steps.gradlew.outputs.jar_file }}
@@ -42,7 +39,7 @@ jobs:
     if: ${{ needs.release-please.outputs.release_created }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/gradlew
         id: gradlew

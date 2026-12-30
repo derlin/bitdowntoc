@@ -12,14 +12,14 @@ jobs:
       !startsWith(github.event.head_commit.message, 'chore(main): release') || contains(github.event.head_commit.message, 'SNAPSHOT')
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/gradlew
         id: gradlew
 
       - name: Deploy to Github Pages
         if: success()
-        uses: crazy-max/ghaction-github-pages@v4
+        uses: crazy-max/ghaction-github-pages@v5
         with:
           target_branch: gh-pages
           build_dir: build/web
@@ -28,12 +28,14 @@ jobs:
 
       - name: Update nightly release
         if: success()
-        uses: pyTooling/Actions/releaser@main
-        with:
-          tag: nightly
-          rm: true
-          token: ${{ secrets.GITHUB_TOKEN }}
-          files: ${{ steps.gradlew.outputs.jar_file }}
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true
+          gh release view nightly --json assets --jq '.assets[].name' |
+            while read -r asset; do gh release delete-asset nightly "$asset" --yes; done
+          gh release upload nightly "$JAR_FILE"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          JAR_FILE: ${{ steps.gradlew.outputs.jar_file }}
 
       - name: Publish package
         run: ./gradlew publish

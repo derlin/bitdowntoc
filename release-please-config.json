@@ -1,0 +1,39 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "java",
+  "include-component-in-tag": false,
+  "changelog-sections": [
+    {
+      "type": "feat",
+      "section": "🚀 Features",
+      "hidden": false
+    },
+    {
+      "type": "fix",
+      "section": "🐛 Bug Fixes",
+      "hidden": false
+    },
+    {
+      "type": "docs",
+      "section": "💬 Documentation",
+      "hidden": false
+    },
+    {
+      "type": "ci",
+      "section": "🦀 Build and CI",
+      "hidden": false
+    },
+    {
+      "type": "style",
+      "section": "🌈 Styling",
+      "hidden": false
+    }
+  ],
+  "packages": {
+    ".": {
+      "extra-files": [
+        "build.gradle.kts"
+      ]
+    }
+  }
+}

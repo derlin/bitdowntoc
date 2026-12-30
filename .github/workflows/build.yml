@@ -13,10 +13,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     # Avoid duplicate runs
-    if: github.event_name == 'push' || (github.event.name == 'pull_request' && github.event.pull_request.head.repo.fork)
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork)
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/gradlew
         id: gradlew
