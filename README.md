@@ -176,6 +176,7 @@ You can now execute it in the CMD. Note that it may take a while to launch, but 
 This tool supports some profiles out-of-the-box: GitLab, GitLab 17 (version 17.0 and above), GitHub, and dev.to.
 The Generic profile is perfect for platforms such as BitBucket Server which do not generate anchor links on their own.
 Simply choose your flavor using the profile option (`-p`/`--profile`).
+On the command line, options given explicitly take precedence over the profile, e.g. `-p github --anchors`.
 
 It is however highly customizable, and the options can also fit many other platforms.
 Here is a breakdown of the options (that differ from the defaults) to use for each.
