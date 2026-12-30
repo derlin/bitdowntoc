@@ -88,9 +88,9 @@ plugins.withType<YarnPlugin> {
         mapOf(
             "**/mocha/diff" to "8.0.3",
             "**/mocha/glob" to "14.0.6",
-            "**/mocha/minimatch" to "11.0.10",
+            "**/mocha/minimatch" to "11.0.31",
             "**/mocha/serialize-javascript" to "7.1.3",
-            "**/karma-webpack/minimatch" to "11.0.10",
+            "**/karma-webpack/minimatch" to "11.0.31",
         ).map { (path, version) -> YarnResolution(path).apply { include(version) } }
     )
 }
