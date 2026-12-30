@@ -9,6 +9,30 @@ import kotlin.test.assertNull
 class TocTest {
 
     @Test
+    fun obsidianKeepsTheVisibleTextAndUsesTheHeadingAsTarget() {
+        val toc = Toc(obsidian = true)
+        toc.addTocEntry(1, "Préparation du matériel")
+        toc.addTocEntry(1, "**Préparation** de `Mon_API` et [Été](guide.md)")
+        toc.addTocEntry(1, "Installation de *Python*")
+        toc.addTocEntry(1, "C# et .NET")
+        toc.addTocEntry(1, "Avant | Après")
+        toc.addTocEntry(1, "[Été](guide(v2).md)")
+        toc.addTocEntry(1, "`foo_bar [Été](guide.md)`")
+        assertEquals(
+            """
+            - [[#Préparation du matériel]]
+            - [[#Préparation de Mon_API et Été guide.md|Préparation de Mon_API et Été]]
+            - [[#Installation de Python]]
+            - [[#C et .NET|C# et .NET]]
+            - [[#Avant Après|Avant | Après]]
+            - [[#Été guide v2 .md|Été]]
+            - [[#foo_bar [Été](guide.md)]]
+            """.trimIndent(),
+            toc.generateToc("-", 2, true)
+        )
+    }
+
+    @Test
     fun testDuplicateLinkGeneration() {
         val toc = Toc(levelBoundaries = 1 to 3)
 

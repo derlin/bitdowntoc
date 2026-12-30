@@ -6,7 +6,9 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.matches
 import com.github.ajalt.clikt.testing.test
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Files
 
@@ -41,6 +43,50 @@ class CliTest {
         assertThat(result.statusCode).isEqualTo(0)
         assertThat(result.stdout).isEqualTo(outputGithub() + System.lineSeparator())
         assertThat(result.stderr).isEmpty()
+    }
+
+    @Test
+    fun `Obsidian profile links to headings in the same note`() {
+        val heading = "## Préparation du matériel"
+        val link = "- [[#Préparation du matériel]]"
+        val full = Cli(readFromStdin = { heading }).test("-p obsidian --oneshot -")
+        assertThat(full.statusCode).isEqualTo(0)
+        assertThat(full.stdout.trimEnd()).isEqualTo("$link\n\n$heading")
+        assertThat(full.stderr).isEmpty()
+
+        val toc = Cli(readFromStdin = { heading }).test("--profile obsidian --toc-only --oneshot -")
+        assertThat(toc.statusCode).isEqualTo(0)
+        assertThat(toc.stdout.trimEnd()).isEqualTo(link)
+        assertThat(toc.stderr).isEmpty()
+    }
+
+    @Test
+    fun `explicit anchors leave Obsidian links unchanged in either option order`() {
+        for (args in listOf("--anchors -p obsidian", "-p obsidian --anchors")) {
+            val result = Cli(readFromStdin = { "## Getting Started" }).test("$args --oneshot -")
+            assertThat(result.statusCode, name = args).isEqualTo(0)
+            assertThat(result.stdout.trimEnd(), name = args)
+                .isEqualTo("- [[#Getting Started]]\n\n<a name=\"getting-started\"></a>\n## Getting Started")
+        }
+    }
+
+    @Test
+    fun `ambiguous Obsidian headings leave both files unchanged`(@TempDir directory: File) {
+        val note = File(directory, "note.md")
+        val output = File(directory, "output.md")
+        val original = "[TOC]\r\n## Windows\r\n### Installation\r\n### Installation\r\n".toByteArray()
+        val previous = "Existing output\r\n".toByteArray()
+        note.writeBytes(original)
+        output.writeBytes(previous)
+
+        for (options in listOf(listOf("--inplace"), listOf("-o", output.path))) {
+            val result = Cli().test(listOf("-p", "obsidian") + options + note.path)
+            assertThat(result.statusCode).isEqualTo(1)
+            assertThat(result.stderr).contains("Ambiguous", "Installation")
+            assertThat(result.stdout).isEmpty()
+            assertArrayEquals(original, note.readBytes())
+            assertArrayEquals(previous, output.readBytes())
+        }
     }
 
     @Test
