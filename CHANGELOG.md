@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.3.2](https://github.com/derlin/bitdowntoc/compare/v2.3.1...v2.3.2) (2026-12-30)
+
+
+### 🐛 Bug Fixes
+
+* prevent crash of native executables on startup ([ed28db1](https://github.com/derlin/bitdowntoc/commit/ed28db11797552c87acb3ac90147fc60bf44674c)), refs [#79](https://github.com/derlin/bitdowntoc/issues/79)
+* replace only the real toc marker and don't lose headings after inline code ([ae2c3e6](https://github.com/derlin/bitdowntoc/commit/ae2c3e60f714fe2ab4e5510a518f55818250e630))
+* respect explicit options when using a profile ([c57eb78](https://github.com/derlin/bitdowntoc/commit/c57eb78b58ee83a20c842b2da710063f95cd39ca))
+
+
+### 🦀 Build and CI
+
+* upgrade actions and build pull requests from forks ([089505e](https://github.com/derlin/bitdowntoc/commit/089505ed1198198446616eb55e8e6217c03ef534))
+
 ## [2.3.1](https://github.com/derlin/bitdowntoc/compare/v2.3.0...v2.3.1) (2025-09-30)
 
 
