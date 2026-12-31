@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.3.3](https://github.com/derlin/bitdowntoc/compare/v2.3.2...v2.3.3) (2026-12-31)
+
+
+### 🐛 Bug Fixes
+
+* ignore code blocks and HTML comments before the TOC marker ([7f3aa5e](https://github.com/derlin/bitdowntoc/commit/7f3aa5e2e2fe56b9b980a35d1ed1e643193b6a5f))
+* remove the same emojis and punctuation as dev.to in anchors ([27198a7](https://github.com/derlin/bitdowntoc/commit/27198a793ad52b01249cc8d31f9a1a844bff685d)), refs [#57](https://github.com/derlin/bitdowntoc/issues/57)
+* support all languages in anchors ([5e4b1ad](https://github.com/derlin/bitdowntoc/commit/5e4b1ad643cb6ecd0918533d8c5078aa257512bc)), refs [#58](https://github.com/derlin/bitdowntoc/issues/58)
+
 ## [2.3.2](https://github.com/derlin/bitdowntoc/compare/v2.3.1...v2.3.2) (2026-12-30)
 
 
