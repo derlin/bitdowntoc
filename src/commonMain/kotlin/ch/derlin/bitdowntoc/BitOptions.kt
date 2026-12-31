@@ -2,6 +2,7 @@ package ch.derlin.bitdowntoc
 
 import ch.derlin.bitdowntoc.CommentStyle.HTML
 import ch.derlin.bitdowntoc.CommentStyle.LIQUID
+import ch.derlin.bitdowntoc.LinkStyle.MARKDOWN
 
 internal const val BITDOWNTOC_URL = "https://github.com/derlin/bitdowntoc"
 
@@ -20,6 +21,7 @@ enum class BitProfiles(val displayName: String) {
                 concatSpaces = true,
                 anchorAlgorithm = AnchorAlgorithm.DEFAULT,
                 commentStyle = HTML,
+                linkStyle = MARKDOWN,
                 anchorsPrefix = ""
             )
     }
@@ -39,6 +41,7 @@ enum class BitProfiles(val displayName: String) {
             concatSpaces: Boolean = true,
             anchorAlgorithm: AnchorAlgorithm = AnchorAlgorithm.DEFAULT,
             commentStyle: CommentStyle = HTML,
+            linkStyle: LinkStyle = MARKDOWN,
             anchorsPrefix: String = "",
         ) =
             listOf(
@@ -46,6 +49,7 @@ enum class BitProfiles(val displayName: String) {
                 BitOptions.concatSpaces.copy(default = concatSpaces),
                 BitOptions.anchorAlgorithm.copy(default = anchorAlgorithm),
                 BitOptions.commentStyle.copy(default = commentStyle),
+                BitOptions.linkStyle.copy(default = linkStyle),
                 BitOptions.anchorsPrefix.copy(default = anchorsPrefix)
             )
 
@@ -90,6 +94,10 @@ object BitOptions {
         "comment-style", "comment style", HTML,
         "Language to use for generating comments around TOC and anchors"
     )
+    val linkStyle = BitOption(
+        "link-style", "link style", MARKDOWN,
+        "Format of the TOC links: [text](#anchor) or [[#anchor|text]]"
+    )
 
     val maxLevel = BitOption(
         "max-level", "Max indent level", -1,
@@ -119,6 +127,7 @@ object BitOptions {
         concatSpaces,
         trimTocIndent,
         commentStyle,
+        linkStyle,
         oneShot
     )
 }

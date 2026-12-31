@@ -53,6 +53,7 @@ class Cli(
     private val generateAnchors: Boolean? by BitOptions.generateAnchors.cliOptionNullableBool()
     private val anchorAlgorithm: AnchorAlgorithm? by BitOptions.anchorAlgorithm.cliAlgoOption()
     private val commentStyle: CommentStyle? by BitOptions.commentStyle.cliCommentOption()
+    private val linkStyle: LinkStyle? by BitOptions.linkStyle.cliLinkOption()
 
     private val trimToIndent: Boolean by BitOptions.trimTocIndent.cliOptionBool()
     private val oneshot: Boolean by BitOptions.oneShot.cliOptionBool()
@@ -115,6 +116,7 @@ class Cli(
                 anchorAlgorithm = anchorAlgorithm ?: it.anchorAlgorithm,
                 anchorsPrefix = anchorsPrefix ?: it.anchorsPrefix,
                 commentStyle = commentStyle ?: it.commentStyle,
+                linkStyle = linkStyle ?: it.linkStyle,
                 concatSpaces = concatSpaces ?: it.concatSpaces,
             )
         }
@@ -146,6 +148,9 @@ class Cli(
 
     private fun BitOption<CommentStyle>.cliCommentOption() = option("--$id", help = "$help (default: $default)")
         .enum<CommentStyle>(ignoreCase = true)
+
+    private fun BitOption<LinkStyle>.cliLinkOption() = option("--$id", help = "$help (default: $default)")
+        .enum<LinkStyle>(ignoreCase = true)
 
     private fun BitOption<AnchorAlgorithm>.cliAlgoOption() = option("--$id", help = "$help (default: $default)")
         .enum<AnchorAlgorithm>(ignoreCase = true)

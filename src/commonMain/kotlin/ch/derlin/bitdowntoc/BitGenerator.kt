@@ -18,6 +18,7 @@ object BitGenerator {
         val anchorAlgorithm: AnchorAlgorithm = BitOptions.anchorAlgorithm.default,
         val anchorsPrefix: String = BitOptions.anchorsPrefix.default,
         val commentStyle: CommentStyle = BitOptions.commentStyle.default,
+        val linkStyle: LinkStyle = BitOptions.linkStyle.default,
         val trimTocIndent: Boolean = BitOptions.trimTocIndent.default,
         val concatSpaces: Boolean = BitOptions.concatSpaces.default,
         val oneShot: Boolean = BitOptions.oneShot.default,
@@ -43,7 +44,8 @@ object BitGenerator {
             concatSpaces = params.concatSpaces,
             levelBoundaries = levels,
             anchorsPrefix = params.anchorsPrefix,
-            anchorsGenerator = params.anchorAlgorithm
+            anchorsGenerator = params.anchorAlgorithm,
+            linkStyle = params.linkStyle
         )
         val commenter: Commenter = if (params.oneShot) NoComment() else params.commentStyle
 
@@ -80,9 +82,9 @@ object BitGenerator {
             else if (iter.consumeHtmlCommentBlock(line))
             else if (commenter.isAnchor(line)) iter.remove()
             else {
-                line.parseHeader(toc)?.let {
+                line.parseHeader(toc)?.link?.let { link ->
                     if (params.generateAnchors) {
-                        iter.set(commenter.toAnchor(it.link))
+                        iter.set(commenter.toAnchor(link))
                         iter.add(line)
                     }
                 }
@@ -104,7 +106,7 @@ object BitGenerator {
         headerRegex.matchEntire(this)?.let {
             val indent = it.groupValues[1].length
             val title = it.groupValues[2]
-            toc.addTocEntry(if (ignore) -1 else indent, title)
+            toc.addTocEntry(indent, title, ignore)
         }
 
     private fun Iterable<String>.hasToc(commenter: Commenter): Boolean =

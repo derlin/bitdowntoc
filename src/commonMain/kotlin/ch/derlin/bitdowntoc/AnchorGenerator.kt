@@ -4,23 +4,35 @@ package ch.derlin.bitdowntoc
 // but both JS and Java have workarounds
 expect fun String.removeDiacritics(): String
 
-enum class AnchorAlgorithm {
-    DEFAULT, DEVTO, HASHNODE;
+enum class AnchorAlgorithm(private val generator: AnchorGenerator) {
+    DEFAULT(DefaultAnchorGenerator),
+    DEVTO(DevToAnchorGenerator),
+    HASHNODE(HashnodeAnchoreGenerator);
 
-    fun toAnchor(title: String, concatSpaces: Boolean = true): String = when (this) {
-        DEVTO -> DevToAnchorGenerator.toAnchor(title)
-        HASHNODE -> HashnodeAnchoreGenerator.toAnchor(title)
-        else -> DefaultAnchorGenerator.toAnchor(title)
-    }
+    fun toAnchor(title: String, concatSpaces: Boolean = true): String = generator.toAnchor(title)
         .let { if (concatSpaces) it.concatSpaces() else it } // usually, concatSpace is only false for GitHub
 
     fun escapeTitle(title: String) =
         title.stripMarkdownLinks()
+
+    fun deduplicate(heading: Heading, previous: List<Heading>): String? =
+        generator.deduplicate(heading, previous)
 }
 
+/** A heading of the document. The [anchor] includes the prefix, but is not deduplicated. */
+data class Heading(val level: Int, val title: String, val anchor: String)
 
 interface AnchorGenerator {
     fun toAnchor(title: String): String
+
+    /**
+     * Get the final anchor of a [heading], given all the [previous] ones (including those not in the TOC).
+     * Return null if it is not possible to link to this heading.
+     */
+    fun deduplicate(heading: Heading, previous: List<Heading>): String? {
+        val count = previous.count { it.anchor == heading.anchor }
+        return if (count == 0) heading.anchor else "${heading.anchor}-$count"
+    }
 }
 
 object DefaultAnchorGenerator : AnchorGenerator {

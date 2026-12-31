@@ -53,6 +53,7 @@ class CliTest {
         assertThat(run("-p generic --no-anchors")).isEqualTo("- [a  b](#a-b)\n\n# a  b")
         assertThat(run("-p hashnode --anchors-prefix x-")).isEqualTo("- [a  b](#x-a-b)\n\n# a  b")
         assertThat(run("-p hashnode --anchors-prefix ''")).isEqualTo("- [a  b](#a-b)\n\n# a  b")
+        assertThat(run("-p github --link-style wikilink")).isEqualTo("- [[#a--b|a  b]]\n\n# a  b")
         assertThat(Cli(readFromStdin = { "# a" }).test("- -p devto --comment-style html").stdout)
             .contains("<!-- TOC end -->")
     }
