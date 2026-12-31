@@ -12,7 +12,7 @@ plugins {
 }
 
 group = "ch.derlin"
-version = "2.3.3" // x-release-please-version
+version = "2.3.4-SNAPSHOT" // x-release-please-version
 
 repositories {
     mavenCentral()
