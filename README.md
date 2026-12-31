@@ -130,6 +130,9 @@ Options:
                                  (default: DEFAULT)
   --comment-style=(HTML|LIQUID)  Language to use for generating comments around
                                  TOC and anchors (default: HTML)
+  --link-style=(MARKDOWN|WIKILINK)
+                                 Format of the TOC links: [text](#anchor) or
+                                 [[#anchor|text]] (default: MARKDOWN)
   --trim-toc / --no-trim-toc     Whether to indent TOC based on the registered
                                  headings, or based on the actual heading
                                  levels (default: true)

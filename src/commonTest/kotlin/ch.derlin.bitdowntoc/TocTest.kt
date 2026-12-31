@@ -20,12 +20,28 @@ class TocTest {
         toc.addTocEntry(3, "Heading")
 
         assertEquals(3, toc.entries.size, "3 entries should be registered")
-        assertEquals(1, toc.links.size, "all entries should have the same link")
+        assertEquals(setOf("heading"), toc.headings.map { it.anchor }.toSet(), "all headings should have the same anchor")
         assertEquals(mapOf(
             "Heading" to "heading",
             "Heading" to "heading-2",
             "Heading" to "heading-5"
         ), toc.entries.associate { Pair(it.title, it.link) })
+    }
+
+    @Test
+    fun testIgnoredHeadingsCountAsDuplicates() {
+        val toc = Toc()
+        assertNull(toc.addTocEntry(2, "Heading", ignore = true))
+        assertEquals("heading-1", toc.addTocEntry(1, "Heading")?.link)
+        assertEquals(listOf(2, 1), toc.headings.map { it.level })
+    }
+
+    @Test
+    fun testLinkStyles() {
+        assertEquals("[A title](#a%20b)", LinkStyle.MARKDOWN.toLink("A title", "a b"))
+        assertEquals("[[#a b|A title]]", LinkStyle.WIKILINK.toLink("A title", "a b"))
+        assertEquals("[[#A title]]", LinkStyle.WIKILINK.toLink("A title", "A title"))
+        LinkStyle.values().forEach { assertEquals("A title", it.toLink("A title", null)) }
     }
 
     @Test
