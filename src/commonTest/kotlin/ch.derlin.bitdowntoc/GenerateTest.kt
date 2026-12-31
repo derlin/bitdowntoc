@@ -546,6 +546,24 @@ class GenerateTest {
 
 
     @Test
+    fun testBlocksBeforeTocAreIgnored() {
+        listOf("```" to "```", "~~~" to "~~~", "- ```" to "  ```", "<!--" to "-->").forEach { (start, end) ->
+            val block = "$start\n# Setup\n[TOC]\n$end"
+            val params = Params(generateAnchors = false, oneShot = true)
+
+            assertEquals(
+                "$block\n\n- [Setup](#setup)\n\n# Setup",
+                BitGenerator.generate("$block\n\n[TOC]\n\n# Setup", params)
+            )
+            // no marker outside the block: the TOC is added at the top
+            assertEquals(
+                "- [Setup](#setup)\n\n$block\n\n# Setup",
+                BitGenerator.generate("$block\n\n# Setup", params)
+            )
+        }
+    }
+
+    @Test
     fun testInlineTocMarkerIsNotReplaced() {
         val input = """
             Use `[TOC]` or [TOC] to place it

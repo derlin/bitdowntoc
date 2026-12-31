@@ -68,6 +68,8 @@ object BitGenerator {
                     break@loop
                 }
 
+                iter.consumeBlock(line) -> continue@loop
+
                 else -> line.parseHeader(toc, ignore = true)
             }
         }
@@ -76,8 +78,7 @@ object BitGenerator {
         while (iter.hasNext()) {
             val line = iter.next()
 
-            if (iter.consumeCode('`', line) || iter.consumeCode('~', line))
-            else if (iter.consumeHtmlCommentBlock(line))
+            if (iter.consumeBlock(line))
             else if (commenter.isAnchor(line)) iter.remove()
             else {
                 line.parseHeader(toc)?.let {
@@ -107,8 +108,19 @@ object BitGenerator {
             toc.addTocEntry(if (ignore) -1 else indent, title)
         }
 
-    private fun Iterable<String>.hasToc(commenter: Commenter): Boolean =
-        this.map { it.trim() }.any { it == tocMarker || commenter.isTocStart(it) }
+    private fun Iterable<String>.hasToc(commenter: Commenter): Boolean {
+        val iter = iterator()
+        while (iter.hasNext()) {
+            val line = iter.next().trim()
+            if (line == tocMarker || commenter.isTocStart(line)) return true
+            iter.consumeBlock(line)
+        }
+        return false
+    }
+
+    // skip code blocks and HTML comments: they may contain lines that look like headings or TOC markers
+    private fun Iterator<String>.consumeBlock(line: String): Boolean =
+        consumeCode('`', line) || consumeCode('~', line) || consumeHtmlCommentBlock(line)
 
     private fun MutableListIterator<String>.consumeToc(commenter: Commenter) {
         this.remove() // remove toc start
